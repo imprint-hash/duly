@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "start": "node scripts/serve.mjs"
+    "start": "node scripts/serve.mjs",
+    "build:action": "esbuild server/action.src.mjs --bundle --platform=node --format=esm --target=node20 --external:../lib/core.mjs --external:../lib/http.mjs --banner:js=\"import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);\" --outfile=api/action.mjs"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.14",
@@ -13,8 +14,5 @@
   },
   "devDependencies": {
     "vite": "^8.4.2"
-  },
-  "overrides": {
-    "uuid": "11.1.0"
   }
 }
