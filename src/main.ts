@@ -183,4 +183,15 @@ sel.onchange = () => { home = sel.value; localStorage.setItem("duly.home", home)
   $("#cluster").textContent = `Solana ${cfg.cluster}`;
   $("#inbox-line").innerHTML = cfg.inbox ? `Forward bills to <b>${esc(cfg.inbox)}</b>` : `Try it below with a sample inbox, or paste any email.`;
   renderSamples(); renderKnown();
+  // Opened from a Duly email: the payment card travels in the link and is checked against Duly's signature.
+  if (location.hash.startsWith("#a=")) {
+    try {
+      const b64 = location.hash.slice(3).replace(/-/g, "+").replace(/_/g, "/");
+      const { a, s } = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
+      const v = await api("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answer: a }) });
+      if (!v.ok) throw new Error("This payment link wasn't issued by Duly, or it has expired. Don't pay from it.");
+      current = a; renderInvoice(a, s);
+    } catch (e: any) { $("#reply").innerHTML = `<p class="err">${esc(e.message || "Broken payment link.")}</p>`; }
+    $("#reply").scrollIntoView({ block: "start" });
+  }
 })();
