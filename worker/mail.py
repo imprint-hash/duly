@@ -135,10 +135,12 @@ def send(smtp_user, smtp_pass, to, subject, html_body, in_reply_to=None):
         s.send_message(m)
 
 
-def handle_inbox(user, pw, state):
+def handle_inbox(user, pw, state, box="INBOX"):
+    # New senders' bills often land in Spam (e.g. no subject). There Duly only answers real invoices.
+    from_spam = box != "INBOX"
     M = imaplib.IMAP4_SSL("imap.gmail.com")
     M.login(user, pw)
-    M.select("INBOX")
+    M.select(box)
     _, data = M.search(None, "UNSEEN")
     today = time.strftime("%Y-%m-%d")
     if state.get("day") != today:
@@ -148,7 +150,7 @@ def handle_inbox(user, pw, state):
         M.store(num, "+FLAGS", "\\Seen")
         msg = email.message_from_bytes(raw[0][1], policy=email.policy.default)
         sender = parseaddr(msg.get("From", ""))[1].lower()
-        subject = str(msg.get("Subject", "your email"))[:150]
+        subject = (str(msg.get("Subject") or "").strip() or "your invoice")[:150]
         if not sender or sender == user.lower() or re.search(r"(no-?reply|mailer-daemon|postmaster)", sender) \
                 or msg.get("Auto-Submitted", "no").lower() != "no" or msg.get("List-Id") or msg.get("Precedence", "").lower() in ("bulk", "junk", "list"):
             continue
@@ -159,6 +161,8 @@ def handle_inbox(user, pw, state):
         try:
             r = post("/api/read", {"text": f"Subject: {subject}\n\n" + text_of(msg), "home": os.environ.get("DULY_HOME", "USD")})
             a = r["answer"]
+            if from_spam and a["kind"] != "invoice":
+                continue
             if a["kind"] == "invoice":
                 send(user, pw, sender, subject, invoice_html(a, subject), msg.get("Message-ID"))
                 if a.get("pay"):
@@ -209,7 +213,7 @@ if __name__ == "__main__":
     while True:
         st = load_state()
         try:
-            handle_inbox(user, pw, st)
+            handle_inbox(user, pw, st); handle_inbox(user, pw, st, "[Gmail]/Spam")
             handle_receipts(user, pw, st)
         except Exception as e:
             print("cycle error:", str(e)[:160])
