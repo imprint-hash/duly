@@ -89,12 +89,14 @@ def invoice_html(a, subject):
     color = "#0f7a4a" if p["status"] in ("ok", "new") else "#b42318" if p["status"] in ("danger", "invalid", "missing") else "#9a5b00"
     pay_link = WEB + "/#a=" + base64.urlsafe_b64encode(json.dumps({"a": a, "s": subject}, separators=(",", ":")).encode()).decode().rstrip("=")
     action = WEB + "/api/action?d=" + base64.urlsafe_b64encode(json.dumps(a, separators=(",", ":")).encode()).decode().rstrip("=")
+    # Phantom's universal link: on a phone this opens the Phantom app itself, which loads the signed invoice and asks you to approve.
+    in_phantom = "https://phantom.app/ul/browse/" + urllib.parse.quote(WEB + "/?pay=1" + pay_link[len(WEB) + 1:], safe="") + "?ref=" + urllib.parse.quote(WEB, safe="")
     blink = "https://dial.to/?action=" + urllib.parse.quote("solana-action:" + action, safe="") + ("" if a.get("cluster") == "mainnet" else "&cluster=devnet")
     due = f" · due {E(inv['due'])}" if inv.get("due") else ""
-    btn = (f'<p><a href="{E(pay_link if p["status"] == "warn" else blink)}" style="background:linear-gradient(100deg,#9945ff,#14f195);color:#07090d;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:bold">'
+    btn = (f'<p><a href="{E(in_phantom)}" style="background:linear-gradient(100deg,#9945ff,#14f195);color:#07090d;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:bold">'
            f'{"Review and pay" if p["status"] == "warn" else "Pay"} {a["usdc"]:,.2f} USDC in your wallet</a></p>'
-           f'<p style="font-size:13px;color:#5b6477">Opens your Solana wallet with the payment ready to approve (Solana Blink). '
-           f'<a href="{E(pay_link)}">Or review it on Duly</a>.</p>') if a.get("pay") else \
+           f'<p style="font-size:13px;color:#5b6477">On your phone this opens the Phantom app with the payment ready: you approve it with one tap. '
+           f'On a computer: <a href="{E(pay_link)}">pay on Duly</a> or <a href="{E(blink)}">as a Solana Blink</a>.</p>') if a.get("pay") else \
           f'<p style="color:#b42318"><b>Duly held this payment.</b> {E(p["note"])}</p>'
     body = f"""
 <p style="color:#5b6477;margin:0">{E(inv['vendor'])}{' · invoice ' + E(str(inv['number'])) if inv.get('number') else ''}{due}</p>

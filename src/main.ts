@@ -78,6 +78,7 @@ function renderInvoice(a: any, subject: string) {
       ${p.status === "warn" ? `<label class="hint"><input type="checkbox" id="confirm" /> I called ${esc(inv.vendor)} and confirmed this new wallet</label>` : ""}
       <button class="btn big" id="pay" ${p.status === "warn" ? "disabled" : ""}>Pay ${usdc(a.usdc)} USDC with Phantom</button>
       <a class="hint" href="https://dial.to/?action=${encodeURIComponent("solana-action:" + location.origin + "/api/action?d=" + b64url(JSON.stringify(a)))}${a.cluster === "mainnet" ? "" : "&cluster=devnet"}" target="_blank" rel="noopener">open as a Solana Blink</a>
+      <a class="hint" href="https://phantom.app/ul/browse/${encodeURIComponent(location.origin + "/?pay=1#a=" + b64url(JSON.stringify({ a, s: subject })))}?ref=${encodeURIComponent(location.origin)}">open in the Phantom app</a>
       <a class="hint" href="${a.pay}">or a mobile wallet (Solana Pay)</a>` : `<p class="err">Duly held this payment. ${esc(p.note)}</p>`}
     </div>
     <p class="status" id="pay-status">${a.cluster !== "mainnet" ? `Demo runs on Solana ${esc(a.cluster)} with test USDC.` : ""}</p>
@@ -208,6 +209,8 @@ sel.onchange = () => { home = sel.value; localStorage.setItem("duly.home", home)
       const v = await api("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answer: a }) });
       if (!v.ok) throw new Error("This payment link wasn't issued by Duly, or it has expired. Don't pay from it.");
       current = a; renderInvoice(a, s);
+      // Opened from the email inside the Phantom app: go straight to the approve screen (not for changed wallets, which need the phone-call tick).
+      if (new URLSearchParams(location.search).get("pay") === "1" && phantom() && a.pay && a.payee?.status !== "warn") setTimeout(() => payInvoice(a), 600);
     } catch (e: any) { $("#reply").innerHTML = `<p class="err">${esc(e.message || "Broken payment link.")}</p>`; }
     $("#reply").scrollIntoView({ block: "start" });
   }
