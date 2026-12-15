@@ -111,14 +111,19 @@ async function payInvoice(a: any) {
       .add(transfer)
       .add(new TransactionInstruction({ programId: MEMO, keys: [], data: Buffer.from(a.memo, "utf8") }));
     tx.feePayer = w; tx.recentBlockhash = (await conn.getLatestBlockhash()).blockhash;
+    // Check the balance first so the user gets a clear message instead of a stuck popup.
+    const bal = await conn.getTokenAccountBalance(fromAta).then((r) => r.value.uiAmount ?? 0).catch(() => 0);
+    if (bal < a.usdc) throw new Error(`insufficient: this wallet has ${bal} USDC on ${cfg.cluster}`);
     status.textContent = "Approve it in Phantom…";
-    const { signature } = await phantom().signAndSendTransaction(tx);
+    // Sign in Phantom, then Duly sends it to the right Solana network itself (works even if Phantom is set to another network).
+    const signed = await phantom().signTransaction(tx);
+    const signature = await conn.sendRawTransaction(signed.serialize());
     status.textContent = `Sent. Waiting for Solana to confirm… (${short(signature)})`;
     watch(a);
   } catch (e: any) {
     btn.disabled = false;
     const m = String(e.message || e);
-    status.innerHTML = `<span class="err">${esc(/insufficient|0x1\b|no record|could not find account/i.test(m) ? `Not enough USDC in this wallet on ${cfg.cluster}.${cfg.cluster === "devnet" ? ' Get free test USDC at <a href="https://faucet.circle.com" target="_blank" rel="noopener">faucet.circle.com</a> (Solana Devnet).' : ""}` : m)}</span>`;
+    status.innerHTML = `<span class="err">${esc(/insufficient|0x1\b|no record|could not find account/i.test(m) ? `Not enough USDC in this wallet on ${cfg.cluster} (${(m.match(/has ([\d.]+)/) || [, "0"])[1]} USDC, need ${a.usdc}).${cfg.cluster === "devnet" ? ' Get free test USDC at <a href="https://faucet.circle.com" target="_blank" rel="noopener">faucet.circle.com</a> (Solana Devnet).' : ""}` : m)}</span>`;
     if (/faucet/.test(status.innerHTML)) status.innerHTML = status.innerHTML.replace(/&lt;|&gt;|&quot;/g, (x) => ({ "&lt;": "<", "&gt;": ">", "&quot;": '"' }[x]!));
   }
 }
@@ -210,7 +215,10 @@ sel.onchange = () => { home = sel.value; localStorage.setItem("duly.home", home)
       if (!v.ok) throw new Error("This payment link wasn't issued by Duly, or it has expired. Don't pay from it.");
       current = a; renderInvoice(a, s);
       // Opened from the email inside the Phantom app: go straight to the approve screen (not for changed wallets, which need the phone-call tick).
-      if (new URLSearchParams(location.search).get("pay") === "1" && phantom() && a.pay && a.payee?.status !== "warn") setTimeout(() => payInvoice(a), 600);
+      const wantsPay = new URLSearchParams(location.search).get("pay") === "1";
+      // Phone browser without a wallet: hop into the Phantom app, which reopens this page and asks to approve.
+      if (wantsPay && !phantom() && /iPhone|iPad|Android/i.test(navigator.userAgent)) { location.href = `https://phantom.app/ul/browse/${encodeURIComponent(location.href)}?ref=${encodeURIComponent(location.origin)}`; return; }
+      if (wantsPay && a.pay && a.payee?.status !== "warn") setTimeout(() => payInvoice(a), 1200);
     } catch (e: any) { $("#reply").innerHTML = `<p class="err">${esc(e.message || "Broken payment link.")}</p>`; }
     $("#reply").scrollIntoView({ block: "start" });
   }
