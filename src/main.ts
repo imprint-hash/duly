@@ -10,6 +10,7 @@ const MEMO = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "PHP", "NGN", "KES", "BRL", "MXN", "IDR", "ZAR", "CAD", "AUD", "JPY", "TRY", "AED"];
 const money = (v: number, c: string, d = 2) => { try { return new Intl.NumberFormat("en", { style: "currency", currency: c, maximumFractionDigits: d }).format(v); } catch { return `${c} ${v.toFixed(d)}`; } };
 const usdc = (v: number) => v.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const b64url = (t: string) => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const short = (a = "") => a.slice(0, 4) + "…" + a.slice(-4);
 
 let cfg = { cluster: "devnet", usdcMint: "", rpc: "", inbox: null as string | null };
@@ -76,7 +77,8 @@ function renderInvoice(a: any, subject: string) {
     <div class="pay-row" id="pay-row">${a.pay ? `
       ${p.status === "warn" ? `<label class="hint"><input type="checkbox" id="confirm" /> I called ${esc(inv.vendor)} and confirmed this new wallet</label>` : ""}
       <button class="btn big" id="pay" ${p.status === "warn" ? "disabled" : ""}>Pay ${usdc(a.usdc)} USDC with Phantom</button>
-      <a class="hint" href="${a.pay}">or open in a mobile wallet</a>` : `<p class="err">Duly held this payment. ${esc(p.note)}</p>`}
+      <a class="hint" href="https://dial.to/?action=${encodeURIComponent("solana-action:" + location.origin + "/api/action?d=" + b64url(JSON.stringify(a)))}${a.cluster === "mainnet" ? "" : "&cluster=devnet"}" target="_blank" rel="noopener">open as a Solana Blink</a>
+      <a class="hint" href="${a.pay}">or a mobile wallet (Solana Pay)</a>` : `<p class="err">Duly held this payment. ${esc(p.note)}</p>`}
     </div>
     <p class="status" id="pay-status">${a.cluster !== "mainnet" ? `Demo runs on Solana ${esc(a.cluster)} with test USDC.` : ""}</p>
     <div id="receipt"></div>`;
