@@ -1,8 +1,11 @@
 name: Duly email desk
 on:
-  schedule: [{ cron: "*/5 * * * *" }]
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
-concurrency: { group: duly-mail, cancel-in-progress: false }
+concurrency:
+  group: duly-mail
+  cancel-in-progress: false
 jobs:
   desk:
     runs-on: ubuntu-latest
@@ -10,8 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
-        with: { path: data, key: duly-state-${{ github.run_id }}, restore-keys: duly-state- }
-      - name: Read the inbox, reply, send receipts (runs ~4 minutes)
+        with:
+          path: data
+          key: duly-state-${{ github.run_id }}
+          restore-keys: duly-state-
+      - name: Read the inbox, reply, send receipts (about 4 minutes)
         env:
           DULY_MAIL_USER: ${{ secrets.DULY_MAIL_USER }}
           DULY_MAIL_PASS: ${{ secrets.DULY_MAIL_PASS }}
@@ -20,4 +26,6 @@ jobs:
         run: for i in $(seq 1 12); do python3 -I worker/mail.py --once; sleep 20; done
       - uses: actions/cache/save@v4
         if: always()
-        with: { path: data, key: duly-state-${{ github.run_id }} }
+        with:
+          path: data
+          key: duly-state-${{ github.run_id }}
