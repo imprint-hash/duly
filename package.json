@@ -1,0 +1,2 @@
+{ "name": "duly", "private": true, "type": "module",
+  "scripts": { "build": "vite build", "start": "node scripts/serve.mjs", "test": "node --test test/" } }

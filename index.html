@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Duly</title>
+  <meta name="description" content="Forward a bill to Duly. Pay it in USDC on Solana in one tap, with the rate, the safety checks and the receipt done for you." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="stamp" aria-hidden="true">D</span>Duly</a>
+    <nav class="top-right">
+      <span class="chip" id="cluster">Solana</span>
+      <select id="home" class="select" aria-label="Your currency"></select>
+      <button class="btn ghost" id="connect">Connect Phantom</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Forward a bill.<br /><span class="ink-accent">Duly paid.</span></h1>
+      <p class="lede">Invoices arrive in euros, pounds, rupees and pesos. You pay in USDC. Forward the email to Duly and get back the exact amount at today's rate, a check that the wallet is the right one, and a one-tap payment from your own wallet. The receipt is sent to you automatically.</p>
+      <p class="inbox-line" id="inbox-line"></p>
+    </section>
+
+    <section class="desk">
+      <div class="col inbox">
+        <div class="col-head"><h2>Your inbox</h2><span class="hint">Try one, or paste any email</span></div>
+        <div id="samples" class="samples"></div>
+        <details class="paste">
+          <summary>Paste your own email</summary>
+          <textarea id="raw" rows="9" placeholder="From: …&#10;Subject: Invoice …&#10;&#10;Paste the whole email here"></textarea>
+          <button class="btn" id="send-raw">Forward to Duly</button>
+        </details>
+      </div>
+      <div class="col reply" id="reply" aria-live="polite">
+        <div class="empty-reply">
+          <p class="mono">duly@ → you</p>
+          <p>Forward an email and Duly's reply shows up here, exactly as it lands in your inbox.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="suppliers-panel">
+      <div class="col-head"><h2>Suppliers Duly remembers</h2><span class="hint">After you pay a wallet once, Duly warns you if it ever changes.</span></div>
+      <div id="suppliers"></div>
+    </section>
+
+    <section class="panel" id="statement-panel">
+      <div class="col-head"><h2>Monday statement</h2><span class="hint">Every Monday Duly emails you what you paid and what your wallet holds, with a warning on anything that looks wrong.</span></div>
+      <div class="row-actions">
+        <input id="st-wallet" class="input mono" placeholder="Solana wallet address" spellcheck="false" />
+        <button class="btn" id="st-go">Preview this week's statement</button>
+      </div>
+      <div id="statement"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Rates, prices, token checks, wallet history and holdings: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>. Payments: Solana Pay and USDC on Solana, from your own wallet. Duly never holds your money and doesn't keep the text of your emails.</p>
+  </footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
