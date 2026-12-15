@@ -9,7 +9,7 @@ concurrency:
 jobs:
   desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
@@ -17,13 +17,13 @@ jobs:
           path: data
           key: duly-state-${{ github.run_id }}
           restore-keys: duly-state-
-      - name: Read the inbox, reply, send receipts (about 4 minutes)
+      - name: Read the inbox, reply, send receipts (stays on for about 4.5 hours)
         env:
           DULY_MAIL_USER: ${{ secrets.DULY_MAIL_USER }}
           DULY_MAIL_PASS: ${{ secrets.DULY_MAIL_PASS }}
           DULY_API: https://duly-iota.vercel.app
           DULY_WEB: https://duly-iota.vercel.app
-        run: for i in $(seq 1 12); do python3 -I worker/mail.py --once; sleep 20; done
+        run: for i in $(seq 1 800); do python3 -I worker/mail.py --once; sleep 20; done
       - uses: actions/cache/save@v4
         if: always()
         with:
