@@ -1,7 +1,7 @@
 import { Connection, PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction } from "@solana/spl-token";
 import { Buffer } from "buffer";
-import { SAMPLES, KNOWN_DEMO } from "./samples";
+import { SAMPLES, KNOWN_DEMO, NEWSLETTER } from "./samples";
 
 (globalThis as any).Buffer = Buffer;
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
@@ -37,6 +37,7 @@ function renderSamples(active?: string) {
     </button>`).join("");
   document.querySelectorAll<HTMLButtonElement>(".mail").forEach((b) => b.onclick = () => { renderSamples(b.dataset.id); forward(SAMPLES.find((s) => s.id === b.dataset.id)!.text, SAMPLES.find((s) => s.id === b.dataset.id)!.subject); });
 }
+$("#try-news").onclick = () => forward(NEWSLETTER, "3 coins to own into 2027");
 $("#send-raw").onclick = () => { const t = ($("#raw") as HTMLTextAreaElement).value; forward(t, t.match(/^Subject:\s*(.+)$/im)?.[1] || "your email"); };
 
 async function forward(text: string, subject: string) {
@@ -60,14 +61,18 @@ function renderInvoice(a: any, subject: string) {
   const icon = cls === "ok" ? "✓" : "!";
   $("#reply").innerHTML = head(subject) + `
     <div class="amount">
-      <span class="from">${esc(inv.vendor)}${inv.number ? ` · invoice ${esc(inv.number)}` : ""}${inv.due ? ` · due ${new Date(inv.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</span>
+      <span class="from">${esc(inv.vendor)}${inv.number ? ` · invoice ${esc(inv.number)}` : ""}${inv.due ? ` · due ${new Date(inv.due + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}` : ""}</span>
       <span class="usdc">${usdc(a.usdc)} <small>USDC</small></span>
       <span class="from">= ${money(inv.amount, a.rate.currency)} at today's rate (1 USDC = ${a.rate.perUsdc.toFixed(4)} ${a.rate.currency}, ${new Date(a.rate.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})${a.home.currency !== a.rate.currency ? ` · ≈ ${money(a.home.value, a.home.currency, 0)}` : ""}</span>
     </div>
+    <details class="read" open><summary>What Duly read from the email</summary>
+      <dl class="fields">${[["Supplier", inv.vendor], ["Invoice", inv.number], ["Amount", inv.amount != null ? money(inv.amount, a.rate.currency) : null], ["Due", inv.due], ["Pay to", inv.wallet]].map(([k, v]) => `<dt>${k}</dt><dd class="${v ? "" : "missing"}">${v ? esc(v) : "not found in the email"}</dd>`).join("")}</dl>
+    </details>
     <ul class="checks">
-      <li class="check ${cls}"><span class="dot">${icon}</span><span><b>${p.status === "warn" ? "Wallet changed. Hold this payment." : p.status === "danger" ? "Look-alike wallet. Don't pay." : p.status === "new" ? "New wallet" : p.status === "ok" ? "Known wallet" : "No valid wallet"}</b> ${esc(p.note)}<span class="src">to ${esc(inv.wallet ? short(inv.wallet) : "—")} · checked against your payment history (CoinGecko wallet transfers)</span></span></li>
+      <li class="check ${cls}"><span class="dot">${icon}</span><span><b>${p.status === "warn" ? "Wallet changed. Hold this payment." : p.status === "danger" ? "Look-alike wallet. Don't pay." : p.status === "new" ? "New wallet" : p.status === "ok" ? "Known wallet" : "No valid wallet"}</b> ${esc(p.note)}<span class="src">to ${esc(inv.wallet ? short(inv.wallet) : "—")} · checked against your payment history (CoinGecko wallet transfers)</span><span class="limit">What Duly can't know: whether ${esc(inv.vendor)} really sent this email. A known wallet means you've paid it before, not that the invoice is genuine.</span></span></li>
       <li class="check ${a.health.ok ? "ok" : "bad"}"><span class="dot">${a.health.ok ? "✓" : "!"}</span><span><b>${a.health.ok ? "USDC is healthy" : "USDC is off its dollar"}</b> ${esc(a.health.note)}, verified token, ${(a.health.holders / 1e6).toFixed(1)}M holders<span class="src">CoinGecko price, token info and trust score ${a.health.score}/100</span></span></li>
     </ul>
+    <div class="quote-box"><span>Quote from CoinGecko at <b>${new Date(a.rate.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b>, valid for <b id="valid">15:00</b></span><span>Network fee ≈ 0.000005 SOL${p.status === "new" ? " · plus ≈ 0.002 SOL once if the supplier has no USDC account yet" : ""}</span><span>Duly charges nothing in this demo.</span></div>
     <div class="pay-row" id="pay-row">${a.pay ? `
       ${p.status === "warn" ? `<label class="hint"><input type="checkbox" id="confirm" /> I called ${esc(inv.vendor)} and confirmed this new wallet</label>` : ""}
       <button class="btn big" id="pay" ${p.status === "warn" ? "disabled" : ""}>Pay ${usdc(a.usdc)} USDC with Phantom</button>
@@ -79,6 +84,13 @@ function renderInvoice(a: any, subject: string) {
   const conf = document.getElementById("confirm") as HTMLInputElement | null;
   if (conf && pay) conf.onchange = () => (pay.disabled = !conf.checked);
   if (pay) pay.onclick = () => payInvoice(a);
+  // Quotes expire after 15 minutes; then the button asks for a fresh rate.
+  clearInterval((window as any).__q);
+  (window as any).__q = setInterval(() => {
+    const left = a.createdAt + 15 * 60_000 - Date.now(); const el = document.getElementById("valid"); if (!el) return clearInterval((window as any).__q);
+    if (left <= 0) { el.textContent = "expired"; clearInterval((window as any).__q); if (pay) { pay.disabled = true; pay.textContent = "Quote expired. Forward the email again for a fresh rate"; } return; }
+    el.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
+  }, 1000);
 }
 
 async function payInvoice(a: any) {
@@ -181,9 +193,12 @@ sel.onchange = () => { home = sel.value; localStorage.setItem("duly.home", home)
 (async () => {
   try { cfg = await api("/api/config"); } catch {}
   $("#cluster").textContent = `Solana ${cfg.cluster}`;
-  $("#inbox-line").innerHTML = cfg.inbox ? `Forward bills to <b>${esc(cfg.inbox)}</b>` : `Try it below with a sample inbox, or paste any email.`;
+  $("#inbox-line").innerHTML = cfg.inbox ? `Forward any bill to <b>${esc(cfg.inbox)}</b>` : `Try it below with a sample inbox, or paste any email.`;
   renderSamples(); renderKnown();
   // Opened from a Duly email: the payment card travels in the link and is checked against Duly's signature.
+  const tryId = new URLSearchParams(location.search).get("try");
+  const sample = SAMPLES.find((x) => x.id === tryId);
+  if (sample) { renderSamples(sample.id); forward(sample.text, sample.subject); }
   if (location.hash.startsWith("#a=")) {
     try {
       const b64 = location.hash.slice(3).replace(/-/g, "+").replace(/_/g, "/");

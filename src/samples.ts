@@ -32,13 +32,21 @@ FPeg5wkMKDgHWhZ4Hj9UwUu7aqGkUvRKzZ2AQqcr14u9
 Regards, Accounts team`,
   },
   {
-    id: "alpha", from: "The Weekly Alpha", when: "Mon", subject: "3 coins to own into 2027",
-    snippet: "Buy $JUP before the run, accumulate $SOL, watch $BONK…",
-    text: `From: The Weekly Alpha <hello@weeklyalpha.news>
+    id: "ravi", from: "Ravi Menon", when: "Yesterday", subject: "Bill: November copywriting",
+    snippet: "Hi! For the 6 landing pages the total is ₹48,000…",
+    text: `From: Ravi Menon <ravi.writes@gmail.com>
+Date: Mon, 14 Dec 2026 18:20:00 +0530
+Subject: Bill: November copywriting
+
+Hi! For the 6 landing pages in November the total is ₹48,000 (INR).
+Happy to take USDC on Solana: FPeg5wkMKDgHWhZ4Hj9UwUu7aqGkUvRKzZ2AQqcr14u9
+If you could pay before Christmas that would be great. Thanks!
+Ravi`,
+  },
+];
+export const NEWSLETTER = `From: The Weekly Alpha <hello@weeklyalpha.news>
 Date: Tue, 1 Dec 2026 07:00:00 +0000
 Subject: 3 coins to own into 2027
 
 Our picks this week. Buy $JUP before the next run. Keep calm and accumulate $SOL under 100.
-Speculative: watch $BONK for a breakout. Not financial advice.`,
-  },
-];
+Speculative: watch $BONK for a breakout. Not financial advice.`;
